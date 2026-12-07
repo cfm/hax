@@ -247,17 +247,4 @@ iscalar @[spec] theorem core.array.«%S».repeat_spec (N : Std.Usize) (x : «%S�
     ⦃ ⇓ r => ⌜ r = Array.repeat N x ⌝ ⦄ :=
   core.array.repeat_spec N _ (fun _ => by mvcgen [core.Bool.Insts.CoreCloneClone.clone]) x
 
-/-! ## Indexing by `..` -/
-
-/-- `a[..]`: the array as a slice. -/
-@[spec]
-theorem core.Array.Insts.CoreOpsIndexIndex.RangeFull.index_spec
-    {T : Type} {N : Std.Usize} (a : Array T N) (r : core.ops.range.RangeFull) :
-    ⦃ ⌜ True ⌝ ⦄
-    core.Array.Insts.CoreOpsIndexIndex.index
-      (core.Slice.Insts.CoreOpsIndexIndex
-        (core.ops.range.RangeFull.Insts.CoreSliceIndexSliceIndexSliceSlice T)) a r
-    ⦃ ⇓ s => ⌜ s = a.to_slice ⌝ ⦄ := by
-  mvcgen [core.Array.Insts.CoreOpsIndexIndex.index, core.array.Array.as_slice]
-
 end CoreModels

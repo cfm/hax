@@ -18,7 +18,7 @@ set_option linter.deprecated.syntax false
 through `Slice.val`. The specs that clone elements are stated once for any element type whose
 `clone` returns its argument, then specialized to the integer types. -/
 
-/-! ## `new`, `with_capacity` and `len` -/
+/-! ## `new` and `with_capacity` -/
 
 @[spec] theorem alloc.vec.Vec.new_spec (T : Type) :
     ⦃ ⌜ True ⌝ ⦄ alloc.vec.Vec.new T ⦃ ⇓ r => ⌜ r.val = [] ⌝ ⦄ := by
@@ -28,10 +28,6 @@ through `Slice.val`. The specs that clone elements are stated once for any eleme
 @[spec] theorem alloc.vec.Vec.with_capacity_spec (T : Type) (c : Std.Usize) :
     ⦃ ⌜ True ⌝ ⦄ alloc.vec.Vec.with_capacity T c ⦃ ⇓ r => ⌜ r.val = [] ⌝ ⦄ := by
   mvcgen [alloc.vec.Vec.with_capacity]
-
-@[spec] theorem alloc.vec.Vec.len_spec {T : Type} (v : alloc.vec.Vec T) :
-    ⦃ ⌜ True ⌝ ⦄ alloc.vec.Vec.len v ⦃ ⇓ r => ⌜ r.val = v.val.length ⌝ ⦄ := by
-  mvcgen [alloc.vec.Vec.len] <;> simp
 
 /-! ## `extend_from_slice` -/
 
@@ -121,63 +117,5 @@ iscalar @[spec] theorem alloc.vec.Vec.«%S».resize_spec
                         ++ List.replicate (new_size.val - v.val.length) value ⌝ ⦄ :=
   alloc.vec.Vec.resize_spec _
     (fun _ => by mvcgen [core.«%S».Insts.CoreCloneClone.clone]) v new_size value
-
-/-! ## Indexing by ranges
-
-`Vec<T>` derefs to `[T]`, so these reduce to the slice specs in `CoreModels.Spec.Core.Slice`.
-
-The deref returns `ok v` with `v : Vec T` standing for a `Slice T`. `Vec` and `Seq` are plain
-definitions, so neither `simp` nor `mvcgen` sees through them at reducible transparency; make them
-reducible in this section. -/
-
-section
-set_option allowUnsafeReducibility true in
-attribute [local reducible] rust_primitives.sequence.Seq alloc.vec.Vec
-
-/-- `v[i]`. -/
-@[spec]
-theorem alloc.vec.Vec.Insts.CoreOpsIndexIndex.Usize.index_spec
-    {T : Type} (v : alloc.vec.Vec T) (i : Std.Usize) (h : i.val < v.val.length) :
-    ⦃ ⌜ True ⌝ ⦄
-    alloc.vec.Vec.Insts.CoreOpsIndexIndex.index (core.Usize.Insts.CoreSliceIndexSliceIndexSliceT T) v i
-    ⦃ ⇓ x => ⌜ x = v.val[i.val] ⌝ ⦄ := by
-  have hs := core.Slice.Insts.CoreOpsIndexIndex.Usize.index_spec (T := T) v i h
-  simp only [alloc.vec.Vec.Insts.CoreOpsIndexIndex.index,
-    alloc.vec.Vec.Insts.CoreOpsDerefDerefSlice.deref, alloc.vec.Vec.as_slice,
-    rust_primitives.sequence.seq_to_slice, bind_ok, bind_tc_ok]
-  exact hs
-
-/-- `v[..end]`. -/
-@[spec]
-theorem alloc.vec.Vec.Insts.CoreOpsIndexIndex.RangeToUsize.index_spec
-    {T : Type} (v : alloc.vec.Vec T) (r : core.ops.range.RangeTo Std.Usize)
-    (h : r.end.val ≤ v.val.length) :
-    ⦃ ⌜ True ⌝ ⦄
-    alloc.vec.Vec.Insts.CoreOpsIndexIndex.index
-      (core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexSliceSlice T) v r
-    ⦃ ⇓ r' => ⌜ r'.val = v.val.slice 0 r.end.val ∧ r'.val.length = r.end.val ⌝ ⦄ := by
-  have hs := core.Slice.Insts.CoreOpsIndexIndex.RangeToUsize.index_spec (T := T) v r h
-  simp only [alloc.vec.Vec.Insts.CoreOpsIndexIndex.index,
-    alloc.vec.Vec.Insts.CoreOpsDerefDerefSlice.deref, alloc.vec.Vec.as_slice,
-    rust_primitives.sequence.seq_to_slice, bind_ok, bind_tc_ok]
-  exact hs
-
-/-- `v[start..end]`. -/
-@[spec]
-theorem alloc.vec.Vec.Insts.CoreOpsIndexIndex.RangeUsize.index_spec
-    {T : Type} (v : alloc.vec.Vec T) (r : core.ops.range.Range Std.Usize)
-    (h0 : r.start.val ≤ r.end.val) (h1 : r.end.val ≤ v.val.length) :
-    ⦃ ⌜ True ⌝ ⦄
-    alloc.vec.Vec.Insts.CoreOpsIndexIndex.index
-      (core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexSliceSlice T) v r
-    ⦃ ⇓ r' => ⌜ r'.val = v.val.slice r.start.val r.end.val ∧
-                r.start.val + r'.val.length = r.end.val ⌝ ⦄ := by
-  have hs := core.Slice.Insts.CoreOpsIndexIndex.RangeUsize.index_spec (T := T) v r h0 h1
-  simp only [alloc.vec.Vec.Insts.CoreOpsIndexIndex.index,
-    alloc.vec.Vec.Insts.CoreOpsDerefDerefSlice.deref, alloc.vec.Vec.as_slice,
-    rust_primitives.sequence.seq_to_slice, bind_ok, bind_tc_ok]
-  exact hs
-
-end
 
 end CoreModels
