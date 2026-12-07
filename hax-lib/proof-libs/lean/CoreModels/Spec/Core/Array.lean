@@ -149,7 +149,7 @@ iscalar @[spec] theorem core.Array.Insts.CoreCloneClone.«%S».clone_spec {N : S
 /-! ## `repeat` -/
 
 /-- Cloning every element of a list with an identity `clone` returns the list. -/
-private theorem mapM_clone_spec {T : Type} (inst : core.clone.Clone T)
+theorem core.clone.Clone.mapM_clone_spec {T : Type} (inst : core.clone.Clone T)
     (hclone : ∀ y, ⦃ ⌜ True ⌝ ⦄ inst.clone y ⦃ ⇓ r => ⌜ r = y ⌝ ⦄) (l : List T) :
     ⦃ ⌜ True ⌝ ⦄ l.mapM inst.clone ⦃ ⇓ r => ⌜ r = l ⌝ ⦄ := by
   induction l with
@@ -161,13 +161,14 @@ private theorem mapM_clone_spec {T : Type} (inst : core.clone.Clone T)
     rfl
 
 /-- With an identity `clone`, `seq_create` returns `n` copies of `x`. -/
-private theorem seq_create_spec {T : Type} (inst : core.clone.Clone T)
+theorem rust_primitives.sequence.seq_create_spec {T : Type} (inst : core.clone.Clone T)
     (hclone : ∀ y, ⦃ ⌜ True ⌝ ⦄ inst.clone y ⦃ ⇓ r => ⌜ r = y ⌝ ⦄) (x : T) (n : Std.Usize) :
     ⦃ ⌜ True ⌝ ⦄
     rust_primitives.sequence.seq_create inst x n
     ⦃ ⇓ s => ⌜ s.val = List.replicate n.val x ⌝ ⦄ := by
   obtain ⟨_, hmap, rfl⟩ :=
-    triple_iff_exists_ok.1 (mapM_clone_spec inst hclone (List.replicate (n.val - 1) x))
+    triple_iff_exists_ok.1
+      (core.clone.Clone.mapM_clone_spec inst hclone (List.replicate (n.val - 1) x))
   unfold rust_primitives.sequence.seq_create
   simp only [hmap, RustM.match.ok]
   mvcgen
@@ -205,7 +206,7 @@ of `x`. -/
 theorem core.array.repeat_spec {T : Type} (N : Std.Usize) (inst : core.clone.Clone T)
     (hclone : ∀ y, ⦃ ⌜ True ⌝ ⦄ inst.clone y ⦃ ⇓ r => ⌜ r = y ⌝ ⦄) (x : T) :
     ⦃ ⌜ True ⌝ ⦄ core.array.repeat N inst x ⦃ ⇓ r => ⌜ r = Array.repeat N x ⌝ ⦄ := by
-  have hseq := seq_create_spec inst hclone x N
+  have hseq := rust_primitives.sequence.seq_create_spec inst hclone x N
   have hfrom : ∀ s : rust_primitives.sequence.Seq T, s.val = List.replicate N.val x →
       ⦃ ⌜ True ⌝ ⦄
       rust_primitives.slice.array_from_fn N
@@ -245,5 +246,18 @@ iscalar @[spec] theorem core.array.«%S».repeat_spec (N : Std.Usize) (x : «%S�
     core.array.repeat N core.Bool.Insts.CoreCloneClone x
     ⦃ ⇓ r => ⌜ r = Array.repeat N x ⌝ ⦄ :=
   core.array.repeat_spec N _ (fun _ => by mvcgen [core.Bool.Insts.CoreCloneClone.clone]) x
+
+/-! ## Indexing by `..` -/
+
+/-- `a[..]`: the array as a slice. -/
+@[spec]
+theorem core.Array.Insts.CoreOpsIndexIndex.RangeFull.index_spec
+    {T : Type} {N : Std.Usize} (a : Array T N) (r : core.ops.range.RangeFull) :
+    ⦃ ⌜ True ⌝ ⦄
+    core.Array.Insts.CoreOpsIndexIndex.index
+      (core.Slice.Insts.CoreOpsIndexIndex
+        (core.ops.range.RangeFull.Insts.CoreSliceIndexSliceIndexSliceSlice T)) a r
+    ⦃ ⇓ s => ⌜ s = a.to_slice ⌝ ⦄ := by
+  mvcgen [core.Array.Insts.CoreOpsIndexIndex.index, core.array.Array.as_slice]
 
 end CoreModels

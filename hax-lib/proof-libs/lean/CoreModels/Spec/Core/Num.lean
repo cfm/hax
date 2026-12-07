@@ -21,6 +21,28 @@ attribute [spec]
   CoreModels.core.num.U128.from_le_bytes
   CoreModels.core.num.Usize.from_le_bytes
 
+/-! ## `from_be_bytes` and `to_be_bytes`
+
+Unlike `to_le_bytes`, both models call a `rust_primitives` function that is Aeneas's
+definition, so unfolding them states the result in Aeneas's terms. -/
+attribute [spec]
+  CoreModels.core.num.U8.from_be_bytes
+  CoreModels.core.num.U16.from_be_bytes
+  CoreModels.core.num.U32.from_be_bytes
+  CoreModels.core.num.U64.from_be_bytes
+  CoreModels.core.num.I8.from_be_bytes
+  CoreModels.core.num.I16.from_be_bytes
+  CoreModels.core.num.I32.from_be_bytes
+  CoreModels.core.num.I64.from_be_bytes
+  CoreModels.core.num.U8.to_be_bytes
+  CoreModels.core.num.U16.to_be_bytes
+  CoreModels.core.num.U32.to_be_bytes
+  CoreModels.core.num.U64.to_be_bytes
+  CoreModels.core.num.I8.to_be_bytes
+  CoreModels.core.num.I16.to_be_bytes
+  CoreModels.core.num.I32.to_be_bytes
+  CoreModels.core.num.I64.to_be_bytes
+
 /-! ## `to_le_bytes`
 
 The model builds the array with `array::from_fn` and a closure that shifts out one byte at a time.
